@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1">
+<title>The Social Tavern: Quest for Charisma</title>
+<meta name="description" content="RPG codziennych relacji społecznych. Zdobywaj XP, buduj tożsamość i trenuj Teatr Umysłu.">
+<meta name="theme-color" content="#3a1a5c">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Baloo+2:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  :root{
+    --ink:#241132;
+    --bg-deep:#2b1140;
+    --bg-panel:#3a1a5c;
+    --bg-panel-2:#4a2270;
+    --parchment:#f5e6c8;
+    --parchment-dark:#e8d3a3;
+    --gold:#f0a92e;
+    --gold-light:#ffe27a;
+    --gold-dark:#a4670f;
+    --red:#d94f30;
+    --green:#4f9d5c;
+    --blue:#3f7cac;
+    --purple:#a35fd1;
+  }
+  *{ -webkit-tap-highlight-color: transparent; }
+  html,body{ height:100%; }
+  body{
+    font-family:'Baloo 2', system-ui, sans-serif;
+    background:
+      radial-gradient(circle at 20% 10%, rgba(255,255,255,0.06) 0, transparent 40%),
+      radial-gradient(circle at 80% 0%, rgba(255,255,255,0.05) 0, transparent 35%),
+      repeating-radial-gradient(circle at center, rgba(255,255,255,0.025) 0, rgba(255,255,255,0.025) 1px, transparent 1px, transparent 10px),
+      linear-gradient(180deg, var(--bg-deep), #1a0a2a 85%);
+    color: var(--parchment);
+    min-height:100%;
+    overscroll-behavior: none;
+  }
+  .font-display{ font-family:'Bangers', cursive; letter-spacing: 1px; }
+  .comic-border{
+    border: 3px solid var(--ink);
+    box-shadow: 4px 4px 0 var(--ink), inset 0 0 0 2px rgba(255,255,255,0.08);
+  }
+  .comic-border-gold{
+    border: 3px solid var(--gold-dark);
+    box-shadow: 4px 4px 0 var(--ink);
+  }
+  .parchment-card{
+    background: linear-gradient(180deg, var(--parchment), var(--parchment-dark));
+    color: #3a2410;
+  }
+  .btn-comic{
+    font-family:'Bangers', cursive;
+    letter-spacing:1px;
+    transition: transform .08s ease, box-shadow .08s ease;
+    box-shadow: 3px 3px 0 var(--ink);
+    border: 2px solid var(--ink);
+  }
+  .btn-comic:active{
+    transform: translate(3px,3px);
+    box-shadow: 0 0 0 var(--ink);
+  }
+  .tab-btn.active{
+    background: var(--gold);
+    color: var(--ink);
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+  .stat-bar-track{
+    background: rgba(0,0,0,0.35);
+    border: 2px solid var(--ink);
+  }
+  .stat-bar-fill{ transition: width .6s cubic-bezier(.34,1.56,.64,1); }
+  .xp-bar-track{
+    background: rgba(0,0,0,0.4);
+    border: 3px solid var(--ink);
+  }
+  .xp-bar-fill{
+    background: repeating-linear-gradient(45deg, var(--gold-light), var(--gold-light) 10px, var(--gold) 10px, var(--gold) 20px);
+    transition: width .8s cubic-bezier(.34,1.56,.64,1);
+  }
+  @keyframes pop-in{
+    0%{ transform: scale(.3) rotate(-8deg); opacity:0; }
+    60%{ transform: scale(1.12) rotate(2deg); opacity:1; }
+    100%{ transform: scale(1) rotate(0deg); }
+  }
+  .pop-in{ animation: pop-in .35s ease-out; }
+  @keyframes coin-fly{
+    0%{ transform: translateY(0) scale(1) rotate(0deg); opacity:1; }
+    100%{ transform: translateY(-90px) scale(.4) rotate(360deg); opacity:0; }
+  }
+  .coin-fly{ animation: coin-fly 0.9s ease-out forwards; }
+  @keyframes shake-ink{
+    0%,100%{ transform: rotate(-1deg); }
+    50%{ transform: rotate(1deg); }
+  }
+  @keyframes wobble{
+    0%{ transform: scale(0) rotate(-20deg); }
+    50%{ transform: scale(1.15) rotate(6deg); }
+    70%{ transform: scale(0.95) rotate(-3deg); }
+    100%{ transform: scale(1) rotate(0deg); }
+  }
+  .wobble{ animation: wobble .5s ease-out; }
+  .quest-done{
+    filter: grayscale(.6);
+    opacity: .55;
+  }
+  .halftone-strip{
+    background-image: radial-gradient(circle, var(--ink) 1.2px, transparent 1.3px);
+    background-size: 8px 8px;
+    opacity: .25;
+  }
+  .scrollbar-none::-webkit-scrollbar{ display:none; }
+  .scrollbar-none{ -ms-overflow-style:none; scrollbar-width:none; }
+  #toast-layer{ position:fixed; top:calc(env(safe-area-inset-top) + 8px); left:0; right:0; z-index:60; display:flex; flex-direction:column; align-items:center; gap:8px; pointer-events:none; }
+  .bang{
+    font-family:'Bangers', cursive;
+  }
+  .safe-top{ padding-top: env(safe-area-inset-top); }
+  .safe-bottom{ padding-bottom: env(safe-area-inset-bottom); }
+  input[type=text]:focus, textarea:focus{ outline: 3px solid var(--gold); outline-offset:1px; }
+  ::selection{ background: var(--gold); color: var(--ink); }
+</style>
+</head>
+<body class="max-w-md mx-auto min-h-screen flex flex-col relative">
+
+<div id="toast-layer"></div>
+
+<!-- TOP BAR -->
+<header class="safe-top sticky top-0 z-40 bg-[var(--bg-panel)] comic-border border-t-0 border-l-0 border-r-0 border-b-4">
+  <div class="px-3 pt-2 pb-2">
+    <div class="flex items-center justify-between mb-1.5">
+      <div class="flex items-center gap-2">
+        <div class="w-10 h-10 rounded-full comic-border-gold flex items-center justify-center bg-[var(--purple)] text-lg font-display">🍺</div>
+        <div>
+          <p class="font-display text-lg leading-none text-[var(--gold-light)]" id="header-title">Karczma Społeczna</p>
+          <p class="text-[11px] leading-tight opacity-80" id="header-subtitle">Twoja przygoda właśnie się zaczyna</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <div class="flex items-center gap-1 bg-black/30 comic-border rounded-full px-2 py-1">
+          <span class="text-sm">🪙</span>
+          <span class="font-display text-[var(--gold-light)] text-sm" id="gold-count">0</span>
+        </div>
+        <div class="flex items-center gap-1 bg-black/30 comic-border rounded-full px-2 py-1">
+          <span class="text-sm">⭐</span>
+          <span class="font-display text-[var(--gold-light)] text-sm" id="level-count">1</span>
+        </div>
+      </div>
+    </div>
+    <div class="xp-bar-track rounded-full h-4 relative overflow-hidden">
+      <div id="xp-bar-fill" class="xp-bar-fill h-full rounded-full" style="width:0%"></div>
+      <span id="xp-bar-label" class="absolute inset-0 flex items-center justify-center text-[10px] font-bold text-white" style="text-shadow:1px 1px 0 #000">0 / 100 XP</span>
+    </div>
+  </div>
+</header>
+
+<!-- MAIN CONTENT -->
+<main id="main-content" class="flex-1 overflow-y-auto scrollbar-none px-3 pt-3 pb-28 space-y-3"></main>
+
+<!-- BOTTOM NAV -->
+<nav class="safe-bottom fixed bottom-0 left-0 right-0 max-w-md mx-auto z-40 bg-[var(--bg-panel)] comic-border border-b-0 border-l-0 border-r-0 border-t-4">
+  <div class="grid grid-cols-5 gap-1 px-1.5 py-2">
+    <button data-tab="karczma" class="tab-btn flex flex-col items-center justify-center rounded-lg py-1.5 text-[10px] font-display text-[var(--parchment)]">
+      <span class="text-lg">🍻</span>Karczma
+    </button>
+    <button data-tab="tozsamosc" class="tab-btn flex flex-col items-center justify-center rounded-lg py-1.5 text-[10px] font-display text-[var(--parchment)]">
+      <span class="text-lg">🛡️</span>Zbrojownia
+    </button>
+    <button data-tab="trening" class="tab-btn flex flex-col items-center justify-center rounded-lg py-1.5 text-[10px] font-display text-[var(--parchment)]">
+      <span class="text-lg">🔮</span>Trening
+    </button>
+    <button data-tab="biblioteka" class="tab-btn flex flex-col items-center justify-center rounded-lg py-1.5 text-[10px] font-display text-[var(--parchment)]">
+      <span class="text-lg">📜</span>Mędrzec
+    </button>
+    <button data-tab="postac" class="tab-btn flex flex-col items-center justify-center rounded-lg py-1.5 text-[10px] font-display text-[var(--parchment)]">
+      <span class="text-lg">🧙</span>Postać
+    </button>
+  </div>
+</nav>
+
+<script>
+/* =========================================================================
+   THE SOCIAL TAVERN — silnik gry
+   ------------------------------------------------------------------------
+   Filozofia kodu (Psycho-cybernetyka + Atomowe Nawyki):
+   Aplikacja NIE jest listą "do zrobienia". Jest symulatorem informacji
+   zwrotnej. Mózg (per Maltz) działa jak "servo-mechanism" — automat
+   naprowadzający na cel, który koryguje kurs na podstawie błędów,
+   ale NIGDY nie karze się za błąd, tylko wraca na trasę.
+   Dlatego w kodzie nie ma "kar", "passów przerwanych czerwonym X",
+   ani poczucia winy — jest tylko delikatna "korekta kursu".
+   ========================================================================= */
+
+const STORAGE_KEY = "socialTavernState_v1";
+const todayStr = () => new Date().toISOString().slice(0,10);
+
+// --- DANE STARTOWE GRY -----------------------------------------------------
+const QUESTS = [
+  { id:"q1", title:"Uśmiech dla Barmana", desc:"Uśmiechnij się szczerze do sprzedawcy, baristy albo kogokolwiek napotkanego dziś na Twojej drodze.", time:"2 min", xp:10, gold:5, stat:"charyzma", icon:"😊" },
+  { id:"q2", title:"Zaklęcie 'Dzień Dobry'", desc:"Powiedz 'dzień dobry' obcej osobie — sąsiadowi, sprzedawcy, komukolwiek.", time:"1 min", xp:8, gold:4, stat:"odwaga", icon:"👋" },
+  { id:"q3", title:"Zwiad: Jedno Pytanie", desc:"Zadaj koledze z pracy/szkoły jedno pytanie otwarte, np. 'Jak minął Ci weekend?'.", time:"2 min", xp:12, gold:6, stat:"empatia", icon:"❓" },
+  { id:"q4", title:"Kontakt Wzroku", desc:"W trakcie rozmowy utrzymaj spokojny kontakt wzrokowy przez min. 5 sekund.", time:"2 min", xp:10, gold:5, stat:"intuicja", icon:"👁️" },
+  { id:"q5", title:"Sygnał Dymny", desc:"Napisz krótką wiadomość do znajomego, z którym dawno nie rozmawiałeś.", time:"3 min", xp:15, gold:8, stat:"charyzma", icon:"✉️" },
+  { id:"q6", title:"Runiczna Pochwała", desc:"Szczerze pochwal coś u drugiej osoby — pomysł, ubiór, decyzję.", time:"2 min", xp:12, gold:6, stat:"empatia", icon:"✨" },
+  { id:"q7", title:"Eliksir Uważności", desc:"Zapytaj kogoś 'Jak się dziś czujesz?' i naprawdę wysłuchaj odpowiedzi, bez przerywania.", time:"3 min", xp:15, gold:7, stat:"empatia", icon:"🧪" },
+  { id:"q8", title:"Pogaduszka o Pogodzie", desc:"Zainicjuj małą rozmowę o pogodzie z sąsiadem albo współpracownikiem.", time:"2 min", xp:10, gold:5, stat:"odwaga", icon:"🌦️" },
+  { id:"q9", title:"Opowieść Barda", desc:"Opowiedz krótką, zabawną anegdotę w grupie znajomych.", time:"5 min", xp:20, gold:10, stat:"charyzma", icon:"🎭" },
+  { id:"q10", title:"Zaproszenie na Wyprawę", desc:"Zaproponuj koledze wspólne wyjście — kawę, spacer, cokolwiek.", time:"5 min", xp:22, gold:12, stat:"odwaga", icon:"🗺️" },
+];
+
+const LESSONS = [
+  { id:"l1", title:"Dlaczego Twój mózg to rakieta samonaprowadzająca?", icon:"🚀",
+    text:"Maxwell Maltz odkrył coś dziwnego: Twój mózg działa jak system naprowadzania rakiety. Rakieta rzadko leci idealnie prosto do celu — ciągle zbacza z kursu i ciągle się koryguje. Ona nie 'wstydzi się' błędu, po prostu go wykorzystuje jako informację i wraca na trasę. Twój mózg robi dokładnie to samo z Twoim życiem społecznym. Każda niezręczna rozmowa to nie porażka — to dane do korekty kursu. Im więcej 'lotów próbnych' (questów!), tym celniejszy staje się Twój automat sukcesu." },
+  { id:"l2", title:"Serwomechanizm Sukcesu: cel, którego jeszcze nie widzisz", icon:"🎯",
+    text:"Nie musisz *czuć się* charyzmatyczny, żeby zacząć działać jak osoba charyzmatyczna. Servo-mechanizm w Twojej głowie steruje się na podstawie WYOBRAŻONEGO celu, nie tylko obecnej rzeczywistości. Dlatego 'Teatr Umysłu' (Sala Treningowa) jest tak ważny — codzienna wizualizacja udanej rozmowy dostarcza mózgowi 'współrzędnych celu', do którego może namierzać Twoje prawdziwe zachowanie." },
+  { id:"l3", title:"Jak nawyki 1% zmieniają statystyki Twojej postaci", icon:"📈",
+    text:"James Clear pokazał, że 1% lepiej każdego dnia daje po roku wynik 37 razy lepszy — nie przez wielkie bohaterskie czyny, lecz przez malutkie, powtarzalne akcje. Dlatego questy w Karczmie trwają 1-5 minut. To nie lenistwo projektanta gry — to strategia. Malutki quest = mała bariera wejścia = wysoka szansa wykonania = regularny 'głos' oddany na nową tożsamość." },
+  { id:"l4", title:"Głosowanie za Nowym Sobą", icon:"🗳️",
+    text:"Wg Atomowych Nawyków każde działanie to głos w wyborach na to, kim się stajesz. Nie potrzebujesz jednomyślnego zwycięstwa — potrzebujesz WIĘKSZOŚCI głosów. Jeden stracony dzień nic nie zmienia w wyborach. Liczy się trend głosów w czasie. Dlatego w Zbrojowni Tożsamości liczymy właśnie głosy, nie porażki." },
+  { id:"l5", title:"Teatr Umysłu: mózg nie odróżnia wyobraźni od rzeczywistości", icon:"🎭",
+    text:"Układ nerwowy reaguje na żywo wyobrażone doświadczenie niemal identycznie jak na doświadczenie realne. Sportowcy od dekad trenują w głowie przed zawodami z tego właśnie powodu. W Sali Treningowej odgrywasz w wyobraźni udaną, spokojną rozmowę — Twój mózg 'zapisuje' to jako precedens sukcesu, więc w realu masz gotowy scenariusz do naśladowania." },
+  { id:"l6", title:"Reguła 2 Minut, czyli jak oszukać Bossa Prokrastynacji", icon:"⏱️",
+    text:"Każdy nawyk da się skrócić do wersji 2-minutowej. 'Bądź towarzyski' to zbyt wielki Boss do pokonania na starcie. 'Uśmiechnij się do jednej osoby' to Boss, którego pokonasz w przerwie na kawę. Wygrywasz małe potyczki, aż pewnego dnia okaże się, że jesteś już na zupełnie innym poziomie mapy." },
+];
+
+const RANKS = [
+  { min:0, title:"Nowicjusz Karczmy" },
+  { min:10, title:"Bywalec Tawerny" },
+  { min:30, title:"Gawędziarz" },
+  { min:60, title:"Mistrz Konwersacji" },
+  { min:100, title:"Legenda Karczmy" },
+];
+
+// --- STAN GRY ---------------------------------------------------------------
+function defaultState(){
+  return {
+    level: 1,
+    xp: 0,
+    gold: 20,
+    stats: { charyzma:1, odwaga:1, empatia:1, intuicja:1 },
+    identity: {
+      title: "Wędrowny Bard Towarzyskości",
+      statement: "Jestem osobą, która z odwagą i ciepłem otwiera rozmowę z innymi.",
+    },
+    votesLog: [],           // {date, text}
+    completedToday: [],      // id questów ukończonych dziś
+    lastQuestDate: todayStr(),
+    lessonsRead: [],
+    training: {
+      lastCompletedDate: null,
+      streak: 0,
+      totalSessions: 0,
+    },
+    lastActiveDate: todayStr(),
+  };
+}
+
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return defaultState();
+    const parsed = JSON.parse(raw);
+    return Object.assign(defaultState(), parsed, {
+      stats: Object.assign(defaultState().stats, parsed.stats||{}),
+      identity: Object.assign(defaultState().identity, parsed.identity||{}),
+      training: Object.assign(defaultState().training, parsed.training||{}),
+    });
+  }catch(e){
+    console.warn("Nie udało się wczytać stanu, zaczynamy nową przygodę.", e);
+    return defaultState();
+  }
+}
+
+function saveState(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+let state = loadState();
+
+// --- DZIENNY RESET + KOREKTA KURSU (auto-corrective course, psycho-cybernetyka) ---
+// To jest serce "servo-mechanizmu": porównujemy, ile czasu minęło od ostatniej
+// aktywności i NIE karzemy — tylko łagodnie proponujemy korektę kursu (podobnie
+// jak system naprowadzania rakiety koryguje trajektorię, a nie "wini" rakietę).
+function runCourseCorrection(){
+  const today = todayStr();
+  if(state.lastQuestDate !== today){
+    state.completedToday = [];
+    state.lastQuestDate = today;
+  }
+
+  const last = new Date(state.lastActiveDate);
+  const now = new Date(today);
+  const diffDays = Math.round((now - last) / 86400000);
+  state.lastActiveDate = today;
+  saveState();
+
+  return diffDays; // 0 = dziś już tu byłeś, 1 = wczoraj, >1 = dłuższa przerwa
+}
+
+// --- LEVEL / XP LOGIC ---------------------------------------------------
+function xpToNext(level){ return 100 + (level-1)*50; }
+
+function addRewards({xp=0, gold=0, stat=null, statAmount=1}){
+  state.xp += xp;
+  state.gold += gold;
+  if(stat){ state.stats[stat] = (state.stats[stat]||0) + statAmount; }
+
+  let leveledUp = false;
+  while(state.xp >= xpToNext(state.level)){
+    state.xp -= xpToNext(state.level);
+    state.level += 1;
+    leveledUp = true;
+    // Awans poziomu = mały bonus do wszystkich statystyk (postać jest coraz bardziej "sobą")
+    Object.keys(state.stats).forEach(k => state.stats[k] += 1);
+  }
+  saveState();
+  return leveledUp;
+}
+
+function currentRank(){
+  const votes = state.votesLog.length;
+  let rank = RANKS[0];
+  for(const r of RANKS){ if(votes >= r.min) rank = r; }
+  return rank;
+}
+
+// --- UI HELPERS: toasty, animacje ----------------------------------------
+function showToast(html, ms=2600){
+  const layer = document.getElementById("toast-layer");
+  const el = document.createElement("div");
+  el.className = "pop-in bang comic-border-gold parchment-card rounded-xl px-4 py-2 text-sm font-bold shadow-lg pointer-events-auto";
+  el.innerHTML = html;
+  layer.appendChild(el);
+  setTimeout(()=>{ el.style.transition="opacity .4s"; el.style.opacity="0"; setTimeout(()=>el.remove(),400); }, ms);
+}
+
+function flyCoins(originEl, amount){
+  const rect = originEl.getBoundingClientRect();
+  for(let i=0;i<Math.min(6, Math.max(2, Math.round(amount/5)));i++){
+    const coin = document.createElement("div");
+    coin.textContent = "🪙";
+    coin.style.position = "fixed";
+    coin.style.left = (rect.left + rect.width/2 + (Math.random()*30-15)) + "px";
+    coin.style.top = (rect.top + rect.height/2) + "px";
+    coin.style.fontSize = "18px";
+    coin.style.zIndex = 70;
+    coin.className = "coin-fly";
+    document.body.appendChild(coin);
+    setTimeout(()=>coin.remove(), 950);
+  }
+}
+
+function celebrateLevelUp(){
+  const banner = document.createElement("div");
+  banner.className = "fixed inset-0 z-[80] flex items-center justify-center pointer-events-none";
+  banner.innerHTML = `
+    <div class="wobble bang text-center">
+      <p class="font-display text-6xl text-[var(--gold-light)]" style="text-shadow:3px 3px 0 #000">AWANS!</p>
+      <p class="font-display text-2xl text-white" style="text-shadow:2px 2px 0 #000">Poziom ${state.level}</p>
+    </div>`;
+  document.body.appendChild(banner);
+  setTimeout(()=>banner.remove(), 1600);
+}
+
+// --- RENDER: TOP BAR ------------------------------------------------------
+function renderTopBar(){
+  document.getElementById("gold-count").textContent = state.gold;
+  document.getElementById("level-count").textContent = state.level;
+  const need = xpToNext(state.level);
+  const pct = Math.min(100, Math.round((state.xp/need)*100));
+  document.getElementById("xp-bar-fill").style.width = pct + "%";
+  document.getElementById("xp-bar-label").textContent = `${state.xp} / ${need} XP`;
+  document.getElementById("header-title").textContent = state.identity.title;
+  document.getElementById("header-subtitle").textContent = currentRank().title;
+}
+
+// --- TAB: KARCZMA (QUESTY) ------------------------------------------------
+function renderKarczma(){
+  const doneCount = state.completedToday.length;
+  const nudge = buildNudgeBanner();
+
+  const cards = QUESTS.map(q => {
+    const done = state.completedToday.includes(q.id);
+    return `
+    <div class="parchment-card comic-border rounded-xl p-3 flex gap-3 ${done ? 'quest-done' : ''}" data-quest-card="${q.id}">
+      <div class="text-3xl leading-none">${q.icon}</div>
+      <div class="flex-1 min-w-0">
+        <p class="font-display text-lg leading-tight">${q.title}</p>
+        <p class="text-[12px] leading-snug opacity-90">${q.desc}</p>
+        <div class="flex items-center gap-2 mt-1 text-[11px] font-bold">
+          <span class="bg-black/10 rounded-full px-2 py-0.5">⏱ ${q.time}</span>
+          <span class="bg-black/10 rounded-full px-2 py-0.5">✨ ${q.xp} XP</span>
+          <span class="bg-black/10 rounded-full px-2 py-0.5">🪙 ${q.gold}</span>
+        </div>
+      </div>
+      <div class="flex items-center">
+        ${done
+          ? `<span class="font-display text-sm text-green-800">✔ ZROBIONE</span>`
+          : `<button data-complete-quest="${q.id}" class="btn-comic bg-[var(--gold)] text-[var(--ink)] rounded-full px-3 py-2 text-xs">WYKONAJ</button>`
+        }
+      </div>
+    </div>`;
+  }).join("");
+
+  return `
+    <section class="space-y-3">
+      <div class="comic-border-gold rounded-xl p-3 bg-[var(--bg-panel-2)]">
+        <p class="font-display text-xl text-[var(--gold-light)]">🍻 Tablica Questów</p>
+        <p class="text-xs opacity-90 mt-1">Małe zadania, wielkie zmiany. Dziś wykonano: <b>${doneCount}/${QUESTS.length}</b>.</p>
+      </div>
+      ${nudge}
+      <div class="space-y-2.5">${cards}</div>
+    </section>
+  `;
+}
+
+function buildNudgeBanner(){
+  if(state._courseCorrectionDays === undefined) return "";
+  const d = state._courseCorrectionDays;
+  if(d <= 1) return "";
+  return `
+    <div class="comic-border rounded-xl p-3 bg-[var(--blue)]/80 text-white">
+      <p class="font-display text-base">🧭 Delikatna korekta kursu</p>
+      <p class="text-xs mt-1">Automat naprowadzający w Twojej głowie zauważył ${d} dni przerwy. Bez paniki — rakiety nigdy nie lecą idealnie prosto. Jeden mały quest wystarczy, żeby wrócić na kurs.</p>
+    </div>`;
+}
+
+// --- TAB: ZBROJOWNIA TOŻSAMOŚCI -------------------------------------------
+function renderTozsamosc(){
+  const votes = state.votesLog.length;
+  const rank = currentRank();
+  const nextRank = RANKS.find(r => r.min > votes);
+  const progressPct = nextRank ? Math.round(((votes - rank.min) / (nextRank.min - rank.min)) * 100) : 100;
+
+  const recentVotes = state.votesLog.slice(-8).reverse().map(v => `
+    <li class="flex items-center gap-2 text-xs bg-black/20 rounded-lg px-2 py-1.5">
+      <span>🗳️</span><span class="flex-1">${v.text}</span><span class="opacity-60">${v.date.slice(5)}</span>
+    </li>`).join("") || `<li class="text-xs opacity-70 italic">Jeszcze żaden głos nie padł. Wykonaj pierwszy quest!</li>`;
+
+  return `
+    <section class="space-y-3">
+      <div class="comic-border-gold rounded-xl p-3 bg-[var(--bg-panel-2)]">
+        <p class="font-display text-xl text-[var(--gold-light)]">🛡️ Zbrojownia Tożsamości</p>
+        <p class="text-xs opacity-90 mt-1">Nie skupiaj się na wyniku. Skup się na tym, KIM się stajesz. Każdy quest to głos oddany na nową wersję Ciebie.</p>
+      </div>
+
+      <div class="parchment-card comic-border rounded-xl p-3 space-y-2">
+        <label class="text-[11px] font-bold uppercase opacity-70">Twój tytuł postaci</label>
+        <input id="identity-title-input" type="text" maxlength="40" value="${escapeHtml(state.identity.title)}"
+          class="w-full rounded-lg border-2 border-[var(--ink)] px-2 py-1.5 font-display text-lg bg-white/70" />
+        <label class="text-[11px] font-bold uppercase opacity-70">Deklaracja tożsamości ("Jestem osobą, która...")</label>
+        <textarea id="identity-statement-input" rows="2" maxlength="160"
+          class="w-full rounded-lg border-2 border-[var(--ink)] px-2 py-1.5 text-sm bg-white/70">${escapeHtml(state.identity.statement)}</textarea>
+        <button id="save-identity-btn" class="btn-comic bg-[var(--purple)] text-white rounded-full px-4 py-1.5 text-xs w-full">ZAPISZ DEKLARACJĘ</button>
+      </div>
+
+      <div class="comic-border rounded-xl p-3 bg-[var(--bg-panel)]">
+        <div class="flex justify-between items-center">
+          <p class="font-display text-lg text-[var(--gold-light)]">Ranga: ${rank.title}</p>
+          <span class="text-xs font-bold">🗳️ ${votes} głosów</span>
+        </div>
+        <div class="stat-bar-track rounded-full h-3 mt-2 overflow-hidden">
+          <div class="stat-bar-fill h-full bg-[var(--purple)]" style="width:${progressPct}%"></div>
+        </div>
+        <p class="text-[11px] mt-1 opacity-80">${nextRank ? `Do rangi „${nextRank.title}” brakuje ${nextRank.min - votes} głosów.` : "Osiągnięto najwyższą rangę! Legenda w budowie."}</p>
+      </div>
+
+      <div class="comic-border rounded-xl p-3 bg-[var(--bg-panel)]">
+        <p class="font-display text-base text-[var(--gold-light)] mb-2">Urna z głosami</p>
+        <ul class="space-y-1.5">${recentVotes}</ul>
+      </div>
+    </section>
+  `;
+}
+
+// --- TAB: SALA TRENINGOWA (TEATR UMYSŁU) ----------------------------------
+let timerInterval = null;
+let timerSeconds = 600; // 10 minut
+let timerRunning = false;
+
+function renderTrening(){
+  const doneToday = state.training.lastCompletedDate === todayStr();
+  return `
+    <section class="space-y-3">
+      <div class="comic-border-gold rounded-xl p-3 bg-[var(--bg-panel-2)]">
+        <p class="font-display text-xl text-[var(--gold-light)]">🔮 Sala Treningowa — Teatr Umysłu</p>
+        <p class="text-xs opacity-90 mt-1">10 minut wizualizacji dziennie programuje Twój serwomechanizm sukcesu, zanim jeszcze wyjdziesz za próg karczmy.</p>
+      </div>
+
+      <div class="parchment-card comic-border rounded-xl p-4 text-center space-y-3">
+        <p class="font-display text-base">Instrukcja Mental Rehearsal:</p>
+        <p class="text-xs leading-relaxed">
+          Usiądź wygodnie, zamknij oczy. Wyobraź sobie ze wszystkimi szczegółami udaną rozmowę:
+          widzisz twarz rozmówcy, słyszysz swój spokojny głos, czujesz pewność w ciele.
+          Odegraj tę scenę w głowie od początku do końca — tak, jakby już się wydarzyła.
+          Twój mózg nie odróżnia żywej wyobraźni od rzeczywistości: to trening tak samo prawdziwy jak realna rozmowa.
+        </p>
+        <div class="font-display text-6xl" id="timer-display">${formatTime(timerSeconds)}</div>
+        <div class="flex gap-2 justify-center">
+          <button id="timer-start-btn" class="btn-comic bg-[var(--green)] text-white rounded-full px-4 py-2 text-sm">${timerRunning ? "PAUZA" : "START"}</button>
+          <button id="timer-reset-btn" class="btn-comic bg-[var(--red)] text-white rounded-full px-4 py-2 text-sm">RESET</button>
+        </div>
+        <button id="timer-claim-btn" ${timerSeconds>0 ? "disabled" : ""}
+          class="btn-comic w-full ${timerSeconds>0 ? 'bg-gray-400 text-gray-600' : 'bg-[var(--gold)] text-[var(--ink)]'} rounded-full px-4 py-2 text-sm">
+          ${doneToday ? "✔ DZISIAJ JUŻ ODEBRANO" : "ODBIERZ NAGRODĘ ZA SESJĘ"}
+        </button>
+      </div>
+
+      <div class="comic-border rounded-xl p-3 bg-[var(--bg-panel)] flex justify-around text-center">
+        <div>
+          <p class="font-display text-2xl text-[var(--gold-light)]">${state.training.streak}</p>
+          <p class="text-[10px] opacity-80">seria dni</p>
+        </div>
+        <div>
+          <p class="font-display text-2xl text-[var(--gold-light)]">${state.training.totalSessions}</p>
+          <p class="text-[10px] opacity-80">sesji łącznie</p>
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+function formatTime(s){
+  const m = Math.floor(s/60).toString().padStart(2,"0");
+  const sec = (s%60).toString().padStart(2,"0");
+  return `${m}:${sec}`;
+}
+
+function tickTimer(){
+  if(timerSeconds > 0){
+    timerSeconds -= 1;
+    const disp = document.getElementById("timer-display");
+    if(disp) disp.textContent = formatTime(timerSeconds);
+    if(timerSeconds === 0){
+      timerRunning = false;
+      clearInterval(timerInterval);
+      renderTab();
+      showToast("🔮 Sesja Teatru Umysłu ukończona! Odbierz nagrodę.");
+    }
+  }
+}
+
+// --- TAB: BIBLIOTEKA MĘDRCA -----------------------------------------------
+function renderBiblioteka(){
+  const cards = LESSONS.map(l => {
+    const read = state.lessonsRead.includes(l.id);
+    return `
+    <details class="parchment-card comic-border rounded-xl p-3" ${read ? "" : ""}>
+      <summary class="font-display text-base cursor-pointer flex items-center gap-2" data-lesson-toggle="${l.id}">
+        <span>${l.icon}</span><span class="flex-1">${l.title}</span>
+        ${read ? '<span class="text-[10px] bg-green-700 text-white rounded-full px-2 py-0.5">przeczytane</span>' : '<span class="text-[10px] bg-black/20 rounded-full px-2 py-0.5">+5 XP</span>'}
+      </summary>
+      <p class="text-xs leading-relaxed mt-2">${l.text}</p>
+    </details>`;
+  }).join("");
+
+  return `
+    <section class="space-y-3">
+      <div class="comic-border-gold rounded-xl p-3 bg-[var(--bg-panel-2)]">
+        <p class="font-display text-xl text-[var(--gold-light)]">📜 Biblioteka Mędrca</p>
+        <p class="text-xs opacity-90 mt-1">Krótkie lekcje z psychologii, opowiedziane jak legendy karczmy. Wiedza to też ekwipunek.</p>
+      </div>
+      <div class="space-y-2.5">${cards}</div>
+    </section>
+  `;
+}
+
+// --- TAB: POSTAĆ (STATYSTYKI) ----------------------------------------------
+const STAT_META = {
+  charyzma: { label:"Charyzma", icon:"✨", color:"var(--purple)" },
+  odwaga:   { label:"Odwaga",   icon:"⚔️", color:"var(--red)" },
+  empatia:  { label:"Empatia",  icon:"💚", color:"var(--green)" },
+  intuicja: { label:"Intuicja", icon:"👁️", color:"var(--blue)" },
+};
+
+function renderPostac(){
+  const rows = Object.entries(state.stats).map(([key, val]) => {
+    const meta = STAT_META[key];
+    const pct = Math.min(100, val * 4);
+    return `
+    <div>
+      <div class="flex justify-between text-xs font-bold mb-1">
+        <span>${meta.icon} ${meta.label}</span><span>${val}</span>
+      </div>
+      <div class="stat-bar-track rounded-full h-3 overflow-hidden">
+        <div class="stat-bar-fill h-full" style="width:${pct}%; background:${meta.color}"></div>
+      </div>
+    </div>`;
+  }).join("");
+
+  return `
+    <section class="space-y-3">
+      <div class="comic-border-gold rounded-xl p-4 bg-[var(--bg-panel-2)] text-center">
+        <div class="w-20 h-20 mx-auto rounded-full comic-border-gold bg-[var(--purple)] flex items-center justify-center text-4xl mb-2">🧙</div>
+        <p class="font-display text-2xl text-[var(--gold-light)]">${state.identity.title}</p>
+        <p class="text-xs italic opacity-90 mt-1">"${escapeHtml(state.identity.statement)}"</p>
+        <p class="text-xs mt-2 font-bold">${currentRank().title} • Poziom ${state.level}</p>
+      </div>
+
+      <div class="comic-border rounded-xl p-3 bg-[var(--bg-panel)] space-y-3">
+        <p class="font-display text-base text-[var(--gold-light)]">Statystyki Postaci</p>
+        ${rows}
+      </div>
+
+      <div class="grid grid-cols-3 gap-2">
+        <div class="comic-border rounded-xl p-2 text-center bg-[var(--bg-panel)]">
+          <p class="font-display text-xl text-[var(--gold-light)]">${state.gold}</p>
+          <p class="text-[10px] opacity-80">🪙 złoto</p>
+        </div>
+        <div class="comic-border rounded-xl p-2 text-center bg-[var(--bg-panel)]">
+          <p class="font-display text-xl text-[var(--gold-light)]">${state.votesLog.length}</p>
+          <p class="text-[10px] opacity-80">🗳️ głosy</p>
+        </div>
+        <div class="comic-border rounded-xl p-2 text-center bg-[var(--bg-panel)]">
+          <p class="font-display text-xl text-[var(--gold-light)]">${state.training.streak}</p>
+          <p class="text-[10px] opacity-80">🔥 seria</p>
+        </div>
+      </div>
+
+      <button id="reset-progress-btn" class="w-full text-[11px] underline opacity-60 py-2">Zacznij przygodę od nowa (reset postępu)</button>
+    </section>
+  `;
+}
+
+function escapeHtml(str){
+  const d = document.createElement("div");
+  d.textContent = str;
+  return d.innerHTML;
+}
+
+// --- ROUTER / TABS ----------------------------------------------------------
+let currentTab = "karczma";
+const RENDERERS = {
+  karczma: renderKarczma,
+  tozsamosc: renderTozsamosc,
+  trening: renderTrening,
+  biblioteka: renderBiblioteka,
+  postac: renderPostac,
+};
+
+function renderTab(){
+  document.getElementById("main-content").innerHTML = RENDERERS[currentTab]();
+  document.querySelectorAll(".tab-btn").forEach(b => {
+    b.classList.toggle("active", b.dataset.tab === currentTab);
+  });
+  renderTopBar();
+  attachTabEvents();
+}
+
+function switchTab(tab){
+  currentTab = tab;
+  if(tab !== "trening"){ /* timer działa w tle tylko wizualnie zatrzymany, licznik i tak trwa realnie */ }
+  renderTab();
+}
+
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+});
+
+// --- EVENT HANDLERS PER TAB --------------------------------------------------
+function attachTabEvents(){
+  // KARCZMA
+  document.querySelectorAll("[data-complete-quest]").forEach(btn => {
+    btn.addEventListener("click", (e) => {
+      const id = btn.dataset.completeQuest;
+      completeQuest(id, btn);
+    });
+  });
+
+  // TOŻSAMOŚĆ
+  const saveBtn = document.getElementById("save-identity-btn");
+  if(saveBtn){
+    saveBtn.addEventListener("click", () => {
+      const title = document.getElementById("identity-title-input").value.trim() || state.identity.title;
+      const statement = document.getElementById("identity-statement-input").value.trim() || state.identity.statement;
+      state.identity.title = title;
+      state.identity.statement = statement;
+      saveState();
+      showToast("🛡️ Deklaracja tożsamości zapisana!");
+      renderTab();
+    });
+  }
+
+  // TRENING — timer
+  const startBtn = document.getElementById("timer-start-btn");
+  if(startBtn){
+    startBtn.addEventListener("click", () => {
+      if(timerRunning){
+        timerRunning = false;
+        clearInterval(timerInterval);
+      } else {
+        if(timerSeconds <= 0) return;
+        timerRunning = true;
+        timerInterval = setInterval(tickTimer, 1000);
+      }
+      renderTab();
+    });
+  }
+  const resetBtn = document.getElementById("timer-reset-btn");
+  if(resetBtn){
+    resetBtn.addEventListener("click", () => {
+      timerRunning = false;
+      clearInterval(timerInterval);
+      timerSeconds = 600;
+      renderTab();
+    });
+  }
+  const claimBtn = document.getElementById("timer-claim-btn");
+  if(claimBtn && !claimBtn.disabled){
+    claimBtn.addEventListener("click", () => claimTrainingReward(claimBtn));
+  }
+
+  // BIBLIOTEKA
+  document.querySelectorAll("[data-lesson-toggle]").forEach(sum => {
+    sum.addEventListener("click", () => {
+      const id = sum.dataset.lessonToggle;
+      if(!state.lessonsRead.includes(id)){
+        state.lessonsRead.push(id);
+        saveState();
+        addRewards({ xp:5, gold:2 });
+        showToast("📜 +5 XP za nową wiedzę!");
+        setTimeout(renderTab, 350);
+      }
+    });
+  });
+
+  // POSTAĆ
+  const resetProgressBtn = document.getElementById("reset-progress-btn");
+  if(resetProgressBtn){
+    resetProgressBtn.addEventListener("click", () => {
+      if(confirm("Na pewno chcesz zacząć od nowa? Cały postęp zostanie utracony.")){
+        state = defaultState();
+        saveState();
+        renderTab();
+      }
+    });
+  }
+}
+
+// --- AKCJE GRY -----------------------------------------------------------
+function completeQuest(id, btnEl){
+  if(state.completedToday.includes(id)) return;
+  const quest = QUESTS.find(q => q.id === id);
+  if(!quest) return;
+
+  state.completedToday.push(id);
+  state.votesLog.push({ date: todayStr(), text: `„${quest.title}” — głos na ${STAT_META[quest.stat].label.toLowerCase()}` });
+
+  const leveledUp = addRewards({ xp: quest.xp, gold: quest.gold, stat: quest.stat });
+
+  if(btnEl) flyCoins(btnEl, quest.gold);
+  showToast(`${quest.icon} <b>${quest.title}</b> ukończony! +${quest.xp} XP, +${quest.gold} 🪙`);
+  if(leveledUp) setTimeout(celebrateLevelUp, 300);
+
+  setTimeout(renderTab, 250);
+}
+
+function claimTrainingReward(btnEl){
+  const today = todayStr();
+  if(state.training.lastCompletedDate === today) return;
+
+  const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0,10);
+  state.training.streak = (state.training.lastCompletedDate === yesterday) ? state.training.streak + 1 : 1;
+  state.training.lastCompletedDate = today;
+  state.training.totalSessions += 1;
+
+  const leveledUp = addRewards({ xp: 25, gold: 10 });
+  Object.keys(state.stats).forEach(k => state.stats[k] += 0); // stats already touched via addRewards if needed
+  state.stats.charyzma += 1; state.stats.odwaga += 1; state.stats.empatia += 1; state.stats.intuicja += 1;
+  saveState();
+
+  if(btnEl) flyCoins(btnEl, 10);
+  showToast("🔮 Serwomechanizm sukcesu zaprogramowany! +25 XP, +10 🪙, +1 do wszystkich statystyk");
+  if(leveledUp) setTimeout(celebrateLevelUp, 300);
+
+  timerSeconds = 600;
+  setTimeout(renderTab, 250);
+}
+
+// --- START APLIKACJI ---------------------------------------------------------
+function init(){
+  const diffDays = runCourseCorrection();
+  state._courseCorrectionDays = diffDays;
+  renderTab();
+
+  if(diffDays >= 2){
+    setTimeout(() => showToast(`🧭 Witaj z powrotem! ${diffDays} dni przerwy to nic — mały quest wystarczy, by wrócić na kurs.`, 4000), 500);
+  } else if(diffDays === 0 && state.completedToday.length === 0){
+    // pierwszy raz danego dnia w aplikacji, brak jeszcze questów — cichy start, bez nagabywania
+  }
+
+  if("serviceWorker" in navigator){
+    navigator.serviceWorker.register("sw.js").catch(err => console.warn("SW registration failed:", err));
+  }
+}
+
+init();
+</script>
+</body>
+</html>
